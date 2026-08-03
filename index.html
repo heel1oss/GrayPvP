@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrayPvP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #121212;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #242424 0%, #0d0d0d 100%);
+            color: #e0e0e0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            filter: blur(15px);
+            opacity: 0;
+            animation: fadeInPage 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeInPage {
+            0% {
+                filter: blur(15px);
+                opacity: 0;
+            }
+            100% {
+                filter: blur(0px);
+                opacity: 1;
+            }
+        }
+
+        /* --- ŚRODEK STRONY (LOGO + IP) --- */
+        .center-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            opacity: 0;
+            transform: scale(0.9);
+            animation: logoAppear 1s ease-out 0.2s forwards;
+        }
+
+        .server-logo {
+            width: 320px;
+            height: auto;
+            max-width: 85vw;
+            filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.8));
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        /* Animacja powiększenia i lekkiego kołysania/migania na boki po najechaniu */
+        .server-logo:hover {
+            animation: logoHoverEffect 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes logoHoverEffect {
+            0% {
+                transform: scale(1.05) rotate(0deg);
+            }
+            33% {
+                transform: scale(1.07) rotate(-3deg);
+            }
+            66% {
+                transform: scale(1.07) rotate(3deg);
+            }
+            100% {
+                transform: scale(1.05) rotate(0deg);
+            }
+        }
+
+        @keyframes logoAppear {
+            0% {
+                opacity: 0;
+                transform: scale(0.85);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* BANER Z IP SERWERA */
+        .ip-box {
+            margin-top: 25px;
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333333;
+            border-radius: 12px;
+            padding: 12px 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .ip-box:hover {
+            background: rgba(45, 45, 45, 0.95);
+            border-color: #555555;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+        }
+
+        .ip-box .ip-text {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #ffffff;
+        }
+
+        .ip-box i {
+            font-size: 1.1rem;
+            color: #aaaaaa;
+            transition: color 0.3s ease;
+        }
+
+        .ip-box:hover i {
+            color: #ffffff;
+        }
+
+        /* Powiadomienie o skopiowaniu IP */
+        .copy-toast {
+            position: absolute;
+            bottom: -40px;
+            background: #2e7d32;
+            color: #fff;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .copy-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ROZWIJANE NAROŻNIKI */
+        .corner-card {
+            position: absolute;
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            border-radius: 16px;
+            padding: 14px 18px;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            z-index: 10;
+            opacity: 0;
+            animation: cornersAppear 1s ease-out 0.6s forwards;
+        }
+
+        @keyframes cornersAppear {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .corner-card .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            white-space: nowrap;
+        }
+
+        .corner-card .card-header i {
+            font-size: 1.3rem;
+            color: #cccccc;
+        }
+
+        .corner-card .card-content {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            font-size: 0.88rem;
+            color: #b0b0b0;
+            line-height: 1.5;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .corner-card .card-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .corner-card .card-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        .corner-card .card-content::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        .corner-card:hover {
+            background: rgba(38, 38, 38, 0.95);
+            border-color: #555;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.8);
+        }
+
+        .corner-card:hover .card-content {
+            max-height: 480px;
+            opacity: 1;
+            margin-top: 12px;
+        }
+
+        .top-left {
+            top: 25px;
+            left: 25px;
+            width: 230px;
+        }
+        .top-left:hover {
+            width: 320px;
+        }
+
+        .info-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-list li {
+            background: rgba(20, 20, 20, 0.5);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border-left: 3px solid #666;
+        }
+
+        .info-list strong {
+            color: #fff;
+        }
+
+        .top-right {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            display: flex;
+            gap: 15px;
+            background: none;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            z-index: 10;
+            opacity: 0;
+            animation: cornersAppear 1s ease-out 0.6s forwards;
+        }
+
+        .social-btn {
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.4rem;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .social-btn:hover {
+            background: #2a2a2a;
+            border-color: #666;
+            transform: translateY(-3px);
+            color: #ffffff;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.6);
+        }
+
+        .social-btn.tiktok:hover {
+            color: #ff0050;
+            border-color: #ff0050;
+        }
+
+        .social-btn.discord:hover {
+            color: #5865F2;
+            border-color: #5865F2;
+        }
+
+        .bottom-left {
+            bottom: 25px;
+            left: 25px;
+            width: 230px;
+        }
+        .bottom-left:hover {
+            width: 320px;
+        }
+
+        .price-category {
+            font-weight: bold;
+            color: #888;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 8px 0 4px 0;
+        }
+
+        .price-category:first-child {
+            margin-top: 0;
+        }
+
+        .price-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .price-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: #181818;
+            border-radius: 6px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .price-item span.name {
+            font-weight: 600;
+            color: #ddd;
+        }
+
+        .price-item span.cost {
+            color: #81c784;
+            font-weight: 700;
+        }
+
+        .bottom-right {
+            bottom: 25px;
+            right: 25px;
+            width: 230px;
+        }
+        .bottom-right:hover {
+            width: 380px;
+        }
+
+        .rules-section-title {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 10px 0 4px 0;
+            border-bottom: 1px solid #333;
+            padding-bottom: 2px;
+        }
+
+        .rules-section-title:first-child {
+            margin-top: 0;
+        }
+
+        .rules-list {
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.82rem;
+        }
+
+        .rules-list li {
+            color: #cccccc;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
+                padding: 40px 15px;
+                flex-direction: column;
+            }
+
+            .corner-card {
+                position: relative;
+                top: auto !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                width: 100% !important;
+                max-width: 360px;
+                margin-bottom: 15px;
+            }
+
+            .top-right {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 20px;
+            }
+
+            .center-container {
+                margin: 30px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="corner-card top-left">
+        <div class="card-header">
+            <i class="fa-solid fa-user-gear"></i>
+            <span>O Właścicielu</span>
+        </div>
+        <div class="card-content">
+            <ul class="info-list">
+                <li><strong>Rocznik:</strong> 2009</li>
+                <li><strong>Tworzenie serwerów:</strong> od lutego 2024</li>
+                <li><strong>Grafika komputerowa:</strong> od kwietnia 2024</li>
+                <li><strong>Własne serwery:</strong> Ultramc, Barciomc, Bluepvp, Graypvp</li>
+                <li><strong>Współpraca:</strong> Dłuższy czas z Łucznioreqiem przy Bluepvp, przez chwilę Voluxmc</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="top-right">
+        <a href="https://www.tiktok.com/@graypvpofficial?_r=1&_t=ZN-98M7x0Lquww" target="_blank" class="social-btn tiktok" title="TikTok Serwera">
+            <i class="fa-brands fa-tiktok"></i>
+        </a>
+        <a href="https://discord.gg/2EDzjZpg" target="_blank" class="social-btn discord" title="Serwer Discord">
+            <i class="fa-brands fa-discord"></i>
+        </a>
+    </div>
+
+    <!-- ŚRODEK STRONY (LOGO + PRZYCISK IP) -->
+    <div class="center-container">
+        <img src="logo.png" alt="Logo GrayPvP" class="server-logo">
+
+        <div class="ip-box" onclick="copyIP()">
+            <i class="fa-solid fa-server"></i>
+            <span class="ip-text" id="serverIP">graypvp.chsrv.pl</span>
+            <i class="fa-regular fa-copy"></i>
+            <div class="copy-toast" id="copyToast">Skopiowano IP!</div>
+        </div>
+    </div>
+
+    <div class="corner-card bottom-left">
+        <div class="card-header">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span>Sklep & Cennik</span>
+        </div>
+        <div class="card-content">
+            <div class="price-category">Rangi</div>
+            <ul class="price-list">
+                <li class="price-item">
+                    <span class="name">VIP</span>
+                    <span class="cost">2,00 zł</span>
+                </li>
+                <li class="price-item">
+                    <span class="name">SVIP</span>
+                    <span class="cost">5,00 zł</span>
+                </li>
+                <li class="price-item">
+                    <span class="name">GVIP</span>
+                    <span class="cost">11,49 zł</span>
+                </li>
+            </ul>
+
+            <div class="price-category">Klucze & Skrzynie</div>
+            <ul class="price-list">
+                <li class="price-item">
+                    <span class="name">Klucz Rzadki</span>
+                    <span class="cost">0,50 zł</span>
+                </li>
+                <li class="price-item">
+                    <span class="name">Klucz Epicki</span>
+                    <span class="cost">3,50 zł</span>
+                </li>
+                <li class="price-item">
+                    <span class="name">Klucz Legendarny</span>
+                    <span class="cost">7,00 zł</span>
+                </li>
+                <li class="price-item">
+                    <span class="name">Graybox</span>
+                    <span class="cost">9,89 zł</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="corner-card bottom-right">
+        <div class="card-header">
+            <i class="fa-solid fa-scroll"></i>
+            <span>Regulamin Serwera</span>
+        </div>
+        <div class="card-content">
+            <div class="rules-section-title">§1. Zasady Ogólne</div>
+            <ol class="rules-list">
+                <li>Wejście na serwer oznacza pełną akceptację regulaminu.</li>
+                <li>Nieznajomość regulaminu nie zwalnia z jego przestrzegania.</li>
+                <li>Gracz zobowiązany jest do używania konta zgodnego z zasadami fair-play.</li>
+                <li>Zakaz wykorzystywania błędów gry/serwera – należy je natychmiast zgłaszać.</li>
+            </ol>
+
+            <div class="rules-section-title">§2. Zasady Rozgrywki & Modyfikacji</div>
+            <ol class="rules-list">
+                <li>Kategoryczny zakaz używania cheatów, wspomagaczy oraz niedozwolonych skryptów.</li>
+                <li>Dozwolone są wyłącznie modyfikacje czysto kosmetyczne (OptiFine, Sodium, Minimapki bez cave-findera).</li>
+                <li>Używanie Macro / AutoClickera jest zabronione.</li>
+                <li>Zakaz celowego utrudniania rozgrywki innym w sposób niezgodny z trybem gry.</li>
+            </ol>
+
+            <div class="rules-section-title">§3. Czat & Kultura</div>
+            <ol class="rules-list">
+                <li>Zakaz obrażania innych graczy, wyzywania oraz prowokowania do kłótni.</li>
+                <li>Zakaz reklamy serwerów Minecraft, stron WWW oraz kanałów YouTube/Discord bez zgody.</li>
+                <li>Szanuj administrację oraz wykonuj polecenia członków ekipy serwera.</li>
+                <li>Zakaz spamu, floodu oraz nadmiernego używania CAPS LOCKA.</li>
+            </ol>
+
+            <div class="rules-section-title">§4. Konta & Płatności</div>
+            <ol class="rules-list">
+                <li>Gracz odpowiada w pełni za bezpieczeństwo swojego konta oraz hasła.</li>
+                <li>Zakaz handlu rangami, przedmiotami i walutą za realne pieniądze (RMT).</li>
+                <li>Zakupy w sklepie są dobrowolne i stanowią wsparcie dla rozwoju serwera.</li>
+                <li>Administracja zastrzega sobie prawo do nakładania kar w przypadku naruszeń.</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function copyIP() {
+            const ipText = document.getElementById("serverIP").innerText;
+            navigator.clipboard.writeText(ipText).then(() => {
+                const toast = document.getElementById("copyToast");
+                toast.classList.add("show");
+                setTimeout(() => {
+                    toast.classList.remove("show");
+                }, 2000);
+            }).catch(err => {
+                console.error("Błąd podczas kopiowania: ", err);
+            });
+        }
+    </script>
+</body>
+</html>
