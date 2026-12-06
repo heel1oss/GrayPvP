@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HELIOS x FORTNITE — Leaderboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+    body { background: #0b0d12; color: #f3f4f6; padding: 32px 16px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .brand { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #f59e0b; }
+    .sub { color: #9ca3af; font-size: 14px; }
+    button { background: #f59e0b; color: #0b0d12; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    table { width: 100%; border-collapse: collapse; background: #131722; border-radius: 12px; overflow: hidden; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #1f2637; }
+    th { background: #191f2e; color: #9ca3af; font-size: 13px; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    .pts { color: #fbbf24; font-weight: 800; font-size: 16px; }
+    .rank { font-weight: 700; width: 60px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="brand">HELIOS x FORTNITE</div>
+        <div class="sub">1 pkt / kill • 3 pkt / placement • +10 pkt za wygraną</div>
+      </div>
+      <button onclick="loadLeaderboard()">Odśwież tabelę</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="rank">#</th>
+          <th>Gracz</th>
+          <th>Punkty</th>
+          <th>Kille</th>
+          <th>Winy</th>
+          <th>Mecze</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="6">Ładowanie wyników...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://niffodtcbgzkiaaigivk.supabase.co';
+    const SUPABASE_ANON_KEY = 'TWOJ_SUPABASE_ANON_KEY';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById('tbody');
+      const { data, error } = await supabase
+        .from('leaderboard_entries')
+        .select('*');
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="6">Błąd pobierania danych: ${error.message}</td></tr>`;
+        return;
+      }
+
+      const totals = new Map();
+
+      for (const row of data || []) {
+        const current = totals.get(row.nickname) || {
+          nickname: row.nickname,
+          points: 0,
+          kills: 0,
+          wins: 0,
+          matches: 0
+        };
+        current.points += row.points || 0;
+        current.kills += row.kills || 0;
+        current.wins += row.wins || 0;
+        current.matches += 1;
+        totals.set(row.nickname, current);
+      }
+
+      const sorted = Array.from(totals.values()).sort((a, b) => b.points - a.points || b.kills - a.kills);
+
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="6">Brak rozegranych meczów.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map((p, idx) => `
+        <tr>
+          <td class="rank">${idx + 1}</td>
+          <td>${p.nickname}</td>
+          <td class="pts">${p.points}</td>
+          <td>${p.kills}</td>
+          <td>${p.wins}</td>
+          <td>${p.matches}</td>
+        </tr>
+      `).join('');
+    }
+
+    window.loadLeaderboard = loadLeaderboard;
+    loadLeaderboard();
+    setInterval(loadLeaderboard, 15000);
+  </script>
+</body>
+</html>
